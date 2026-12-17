@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller 3D</title>
+<meta name="claude:search" content="Taller 3D es una burbuja flotante de escritorio, cuadrada y en blanco y negro, con un visor que gira 360 grados alrededor de cada modelo 3D de la biblioteca. Se le sueltan fotos de un mueble u objeto para pedir un modelo nuevo, y tiene botones para pasar de modelo, descargar el archivo, ver su ubicación y elegir la carpeta de trabajo.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar", "shortcuts", "overlay"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{--ink:#1a1a1a;--mute:#8c8c8c;--S:302px}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{background:transparent;height:100%;overflow:hidden;font:12px/1.3 Inter,system-ui,sans-serif;color:var(--ink);font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;user-select:none}
+#b{position:fixed;inset:0;width:var(--S);height:var(--S);max-width:100vw;max-height:100vh;background:#fff;border:1px solid var(--ink);border-radius:24px;overflow:hidden}
+#v{position:absolute;inset:0;width:100%;height:100%;filter:grayscale(1) contrast(1.08);cursor:grab;display:block}
+#v:active{cursor:grabbing}
+#ph{position:absolute;inset:0;background:center/cover no-repeat;filter:grayscale(1);display:none}
+.drag{position:absolute;top:0;left:56px;right:56px;height:26px;app-region:drag;display:grid;place-items:center}
+.drag::after{content:"";width:28px;height:3px;border-radius:2px;background:var(--ink);opacity:.18}
+.t{position:absolute;pointer-events:none}
+#tl{top:12px;left:14px;font-weight:700;font-size:13px;letter-spacing:-.03em;line-height:.9}
+#tl span{display:block;font-weight:500;font-size:9px;letter-spacing:0}
+#tl .pc{display:block;font-style:normal;font-weight:400;font-size:7px;letter-spacing:.02em;color:var(--mute);margin-top:3px}
+#tn{top:12px;right:14px;font-size:10px;color:var(--mute)}
+#name{left:14px;right:14px;bottom:52px;font-weight:700;font-size:12px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dims{left:14px;bottom:40px;font-size:10px;color:var(--mute)}
+.bar{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.bar>div{display:flex;gap:3px}
+button{all:unset;box-sizing:border-box;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:#fff;border:1px solid var(--ink);position:relative}
+button:hover{background:var(--ink);color:#fff}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button[disabled]{opacity:.25;pointer-events:none}
+button.k{background:var(--ink);color:#fff}
+button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.chip{width:auto;height:22px;border-radius:11px;padding:0 9px;font-size:10px;font-weight:500;letter-spacing:.02em}
+#fmt{position:absolute;right:12px;bottom:40px}
+#fmenu{position:absolute;right:12px;bottom:66px;display:none;flex-direction:column;align-items:flex-end;gap:3px}
+#fmenu.on{display:flex}
+#fmenu .sel{background:var(--ink);color:#fff}
+#fmenu .no{border-style:dashed;color:var(--mute)}
+#fmenu .no:hover{color:#fff}
+.badge{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;border-radius:8px;background:var(--ink);color:#fff;font-size:9px;display:grid;place-items:center;padding:0 3px;border:1px solid #fff}
+.badge:empty{display:none}
+#drop{position:absolute;inset:0;background:var(--ink);color:#fff;display:none;place-items:center;text-align:center;font-size:11px;letter-spacing:.02em}
+#drop b{display:block;font:300 64px/1 Inter,sans-serif;margin-bottom:4px}
+#b.over #drop{display:grid}
+#ped{position:absolute;inset:0;background:#fff;display:none;padding:34px 12px 48px;z-index:2}
+#drop{z-index:4}#msg{z-index:5}#gate{z-index:6}#fmenu{z-index:3}
+#ped.on{display:block}
+#fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-height:146px;overflow:auto}
+#fotos img{width:100%;aspect-ratio:1;object-fit:cover;filter:grayscale(1);border:1px solid #e6e6e6;display:block}
+#fotos figure{position:relative;margin:0}
+#fotos figure span{position:absolute;left:2px;bottom:2px;background:#fff;color:var(--ink);font-size:8px;font-weight:500;padding:0 3px;border-radius:3px}
+#fmts .sep{flex-basis:100%;height:0}
+#fmts{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+#fmts button{color:var(--ink)}
+#fmts button.on{background:var(--ink);color:#fff}
+#ped .t{position:static;margin-top:8px;font-size:10px;color:var(--mute)}
+#pmed{display:flex;gap:4px;margin-top:10px}
+#pmed input{min-width:0;flex:1;height:24px;border:1px solid var(--ink);border-radius:12px;padding:0 9px;font:500 10px Inter,sans-serif;color:var(--ink);background:#fff;outline:none}
+#pmed input#palto{flex:0 0 74px}
+#pmed input::placeholder{color:var(--mute)}
+#msg{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:11px;padding:4px 10px;font-size:10px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+#msg.on{opacity:1}
+#gate{position:absolute;inset:0;background:#fff;display:none;place-items:center;text-align:center;padding:24px;font-size:11px;color:var(--mute)}
+#gate.on{display:grid}
+#gate button{width:auto;height:30px;border-radius:15px;padding:0 14px;margin-top:10px;font-size:11px;background:var(--ink);color:#fff}
+.spin{position:absolute;inset:0;display:none;place-items:center}
+.spin.on{display:grid}
+.spin i{width:46px;height:46px;border:1px solid #e6e6e6;border-top-color:var(--ink);border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin i{animation:none}#msg{transition:none}}
+.badge.vivo{animation:vivo 1.4s ease-in-out infinite}@keyframes vivo{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<div id="b">
+  <div id="ph"></div>
+  <canvas id="v" aria-label="Visor 360 del modelo"></canvas>
+  <div class="spin" id="spin"><i></i></div>
+  <div class="drag" title="Arrastrar"></div>
+  <div class="t" id="tl">noreste<span>ARQ.</span><i class="pc">por Claude</i></div>
+  <div class="t" id="tn"></div>
+  <div class="t" id="name"></div>
+  <div class="t" id="dims"></div>
+  <button class="chip" id="fmt" title="Formatos" hidden></button>
+  <div id="fmenu"></div>
+  <div class="bar">
+    <div>
+      <button id="prev" title="Modelo anterior"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+      <button id="next" title="Modelo siguiente"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+      <button id="del" title="Descartar modelo (va a la papelera)"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/></svg></button>
+    </div>
+    <div>
+      <button id="dl" class="k" title="Copiar a Descargas"><svg viewBox="0 0 16 16"><path d="M8 2v8m-3.5-3L8 10.5 11.5 7M3 13.5h10"/></svg></button>
+      <button id="loc" title="Ver ubicación del archivo"><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.2 1.5H14v6.5H2z"/></svg></button>
+      <button id="add" title="Nuevo modelo desde fotos"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="badge" id="nped"></span></button>
+      <button id="cfg" title="Elegir carpeta de trabajo"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4l1.4 1.4m6.4 6.4 1.4 1.4m0-9.2-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg></button>
+    </div>
+  </div>
+  <div id="ped" role="dialog" aria-label="Nuevo pedido">
+    <div id="fotos"></div>
+    <div id="pmed"><input id="pnom" placeholder="nombre" maxlength="40" aria-label="Nombre del modelo"><input id="palto" type="number" min="5" max="400" step="0.5" placeholder="alto cm" aria-label="Alto en cm"></div>
+    <div id="fmts"></div>
+    <div class="t" id="pedinfo"></div>
+  </div>
+  <div id="drop"><div><b>+</b>soltá las fotos</div></div>
+  <div id="msg" role="status"></div>
+  <div id="gate"><div id="gatebox"></div></div>
+  <input type="file" id="file" accept="image/*,.heic,.heif,.webp,.avif,.tif,.tiff,.bmp" multiple hidden>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+{
+const CFG = "~/.claude/asset-3d-cgi.json", DEF = null;
+const SUBS = ["Mobiliario", "Assets"];
+const FMTS = [["d5", "D5"], ["skp", "SKP"], ["fbx", "FBX"], ["obj", "OBJ"], ["glb", "GLB"]];
+const EXT = {fbx: "FBX", skp: "SKP", glb: "GLB", zip: "OBJ", obj: "OBJ"};
+const IMG = /\.(jpe?g|png|webp|heic|heif|avif|tiff?|bmp|gif)$/i;
+const $ = id => document.getElementById(id);
+const J = (...p) => p.join("\\").replace(/\\+/g, "\\");
+let D = null, raiz = DEF, assets = [], i = 0, fi = 0, ped = null;
+
+let mt; function msg(t) { const m = $("msg"); m.textContent = t; m.classList.add("on"); clearTimeout(mt); mt = setTimeout(() => m.classList.remove("on"), 2400); }
+const parse = s => JSON.parse(s.replace(/^\uFEFF/, ""));
+const fmt1 = v => Number(v).toFixed(1).replace(".", ",");
+async function act(fn, ok) { try { await fn(); if (ok) msg(ok); } catch (e) { msg(String(e.message).startsWith("EBUSY") ? "esperá un segundo" : "error: " + e.message); } }
+
+/* ---------- visor 360 ---------- */
+const cv = $("v");
+const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: false});
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbdbdbd, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 4, 3); scene.add(sun);
+const pivot = new THREE.Group(); scene.add(pivot);
+let model = null, ang = 0, drag = null, vel = 0.35;
+function fitRing(r) {
+  const g = new THREE.BufferGeometry().setFromPoints(new THREE.Path().absarc(0, 0, r, 0, Math.PI * 2).getPoints(128).map(p => new THREE.Vector3(p.x, 0, p.y)));
+  const ring = new THREE.LineLoop(g, new THREE.LineBasicMaterial({color: 0x1a1a1a}));
+  const ticks = new THREE.BufferGeometry().setFromPoints([0, 1, 2, 3].flatMap(k => { const a = k * Math.PI / 2; return [new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Vector3(Math.cos(a) * r * 1.08, 0, Math.sin(a) * r * 1.08)]; }));
+  const t = new THREE.LineSegments(ticks, new THREE.LineBasicMaterial({color: 0x1a1a1a}));
+  const grp = new THREE.Group(); grp.add(ring, t); return grp;
+}
+function size() { const w = cv.clientWidth, h = cv.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+new ResizeObserver(size).observe(cv);
+function clear() { while (pivot.children.length) { const o = pivot.children.pop(); o.traverse?.(n => { n.geometry?.dispose(); [].concat(n.material || []).forEach(m => m.dispose()); }); } model = null; }
+async function show(path) {
+  clear(); $("ph").style.display = "none"; $("spin").classList.add("on");
+  try {
+    const bytes = await D.fs.readFile(path);
+    const g = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "");
+    model = g.scene;
+    const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    model.position.set(-c.x, -box.min.y, -c.z);
+    const r = Math.max(s.x, s.z) * 0.62;
+    pivot.add(model, fitRing(r));
+    const H = Math.max(s.y, r * 1.2), dist = H / Math.tan(THREE.MathUtils.degToRad(15)) * 0.95;
+    cam.position.set(0, s.y * 0.55 + dist * 0.38, dist); cam.lookAt(0, s.y * 0.42, 0);
+    return true;
+  } catch (e) { console.error(e); return false; }
+  finally { $("spin").classList.remove("on"); }
+}
+let last = performance.now();
+function loop(t) { const dt = (t - last) / 1000; last = t; if (!drag) ang += vel * dt; pivot.rotation.y = ang; R.render(scene, cam); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, a: ang}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (drag) ang = drag.a + (e.clientX - drag.x) * 0.012; });
+cv.addEventListener("pointerup", () => { drag = null; });
+
+/* ---------- biblioteca ---------- */
+async function leerCfg() { raiz = J(await D.os.homedir(), "Documents", "Taller 3D"); try { const c = parse(await D.fs.readFile(CFG, "utf8")); if (c.biblioteca) raiz = c.biblioteca; } catch {} }
+async function escanear() {
+  const out = [];
+  for (const sub of SUBS) {
+    const dir = J(raiz, sub);
+    if (!(await D.fs.exists(dir))) continue;
+    for (const e of await D.fs.readdir(dir)) {
+      if (!e.isDirectory || !/^(MOB|AST)-/.test(e.name)) continue;
+      const a = {name: e.name, dir: J(dir, e.name), medidas: null, files: [], mtime: 0};
+      const ent = J(a.dir, "entrega"), man = J(ent, "manifest.json");
+      try {
+        if (await D.fs.exists(man)) {
+          const m = parse(await D.fs.readFile(man, "utf8")); a.medidas = m.medidas_cm; a.pedido = m.pedido;
+          for (const f of m.archivos || []) a.files.push({f: f.formato.toUpperCase(), path: f.archivo, ok: f.estado !== "pendiente"});
+        } else if (await D.fs.exists(ent)) {
+          for (const f of await D.fs.readdir(ent)) { const x = f.name.split(".").pop().toLowerCase(); if (f.isFile && EXT[x]) a.files.push({f: EXT[x], path: J(ent, f.name), ok: true}); }
+        }
+        for (const f of a.files) { try { const st = await D.fs.stat(f.path); a.mtime = Math.max(a.mtime, st.mtimeMs); } catch { f.ok = false; } }
+      } catch (err) { console.error(err); }
+      out.push(a);
+    }
+  }
+  const cur = assets[i]?.name;
+  assets = out.sort((a, b) => b.mtime - a.mtime || a.name.localeCompare(b.name));
+  const k = assets.findIndex(a => a.name === cur); i = k < 0 ? 0 : k;
+  await contarPedidos();
+}
+async function pintar(load = true) {
+  const a = assets[i];
+  $("prev").disabled = $("next").disabled = assets.length < 2;
+  $("tn").textContent = assets.length ? `${i + 1}/${assets.length}` : "";
+  if (!a) { $("del").disabled = true; clear(); $("name").textContent = "sin modelos"; $("dims").textContent = "soltá fotos para empezar"; $("fmt").hidden = true; $("dl").disabled = $("loc").disabled = true; return; }
+  $("name").textContent = a.name.replace(/^(MOB|AST)-/, "").replace(/-/g, " ");
+  $("dims").textContent = a.medidas ? a.medidas.map(fmt1).join(" × ") + " cm" : "";
+  fi = Math.min(fi, Math.max(a.files.length - 1, 0));
+  const f = a.files[fi];
+  $("fmt").hidden = !a; $("fmt").textContent = (f ? f.f : "formatos") + " ▾";
+  $("dl").disabled = $("loc").disabled = !f?.ok; $("del").disabled = false; armado(false);
+  if (!load) return;
+  const glb = J(a.dir, "previews", a.name + "_visor.glb");
+  if (await D.fs.exists(glb) && await show(glb)) return;
+  clear();
+  const png = J(a.dir, "previews", "preview_34.png");
+  if (await D.fs.exists(png)) { const b = await D.fs.readFile(png, "base64"); const ph = $("ph"); ph.style.backgroundImage = `url(data:image/png;base64,${b})`; ph.style.display = "block"; }
+}
+const ir = d => { if (!assets.length) return; i = (i + d + assets.length) % assets.length; fi = 0; pintar(); };
+
+
+
+/* ---------- pedidos (fotos soltadas) ---------- */
+async function contarPedidos() {
+  let n = 0; const dir = J(raiz, "_pedidos");
+  try { for (const e of await D.fs.readdir(dir)) { if (!e.isDirectory) continue; try { const p = parse(await D.fs.readFile(J(dir, e.name, "pedido.json"), "utf8")); if (p.estado === "pendiente" || p.estado === "modelando") n++; } catch {} } } catch {}
+  $("nped").textContent = n || "";
+}
+function abrirPedido(files) {
+  const imgs = [...files].filter(f => f.type.startsWith("image/") || IMG.test(f.name));
+  if (!imgs.length) return msg("solo imágenes");
+  ped = {imgs, fmts: new Set(["obj"])};
+  const VISTA = ["frente", "lado", "planta"];
+  $("fotos").replaceChildren(...imgs.map((f, n) => { const fg = document.createElement("figure"); const im = document.createElement("img"); im.src = URL.createObjectURL(f); im.alt = ""; fg.append(im); if (VISTA[n]) { const s = document.createElement("span"); s.textContent = VISTA[n]; fg.append(s); } return fg; }));
+  $("pnom").value = ""; $("palto").value = "";
+  $("fmts").replaceChildren(...FMTS.filter(([k]) => k !== "skp").map(([k, l]) => { const b = document.createElement("button"); b.className = "chip" + (ped.fmts.has(k) ? " on" : ""); b.textContent = l; b.onclick = () => { ped.fmts.has(k) ? ped.fmts.delete(k) : ped.fmts.add(k); b.classList.toggle("on"); }; return b; }));
+  $("pedinfo").textContent = "✓ y Claude lo modela solo · tarda unos minutos";
+  $("ped").classList.add("on"); modoPedido(true); setTimeout(() => $("pnom").focus(), 50);
+}
+function modoPedido(on) {
+  $("add").innerHTML = on ? '<svg viewBox="0 0 16 16"><path d="m3 8.5 3 3 7-7"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="badge" id="nped"></span>';
+  $("add").title = on ? "Confirmar pedido" : "Nuevo modelo desde fotos";
+  $("cfg").innerHTML = on ? '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>' : '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4l1.4 1.4m6.4 6.4 1.4 1.4m0-9.2-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>';
+  $("cfg").title = on ? "Cancelar" : "Elegir carpeta de trabajo";
+  for (const id of ["prev", "next", "del", "dl", "loc"]) $(id).style.visibility = on ? "hidden" : "";
+  $("fmt").style.visibility = on ? "hidden" : "";
+  if (!on) { contarPedidos(); }
+}
+function cerrarPedido() { ped = null; $("ped").classList.remove("on"); modoPedido(false); }
+async function confirmarPedido() {
+  if (!ped.fmts.size) return msg("elegí al menos un formato");
+  const d = new Date(), z = n => String(n).padStart(2, "0");
+  const id = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+  const dir = J(raiz, "_pedidos", id);
+  await D.fs.mkdir(dir, {recursive: true});
+  const fotos = [];
+  for (const [n, f] of ped.imgs.entries()) { const nm = `foto_${n + 1}.${(f.name.split(".").pop() || "jpg").toLowerCase()}`; await D.fs.writeFile(J(dir, nm), new Uint8Array(await f.arrayBuffer())); fotos.push(nm); }
+  const formatos = FMTS.map(x => x[0]).filter(k => ped.fmts.has(k));
+  const nombre = $("pnom").value.trim();
+  const alto = parseFloat($("palto").value) || null;
+  const asset = "MOB-" + slug(nombre || "pedido-" + id);
+  await D.fs.writeFile(J(dir, "pedido.json"), JSON.stringify({id, fotos, formatos, nombre, asset, alto_cm: alto, estado: "pendiente", creado: d.toLocaleString("es-AR")}, null, 2), "utf8");
+  cerrarPedido();
+  await encargar(dir, `Modelá el pedido de Taller 3D en "${dir}" con la skill asset-3d-cgi. Formatos: ${formatos.join(", ")}. ` +
+    (nombre ? `Nombre: ${nombre}. ` : "Elegí el nombre MOB-/AST- según lo que muestren las fotos. ") + (alto ? `Alto real: ${alto} cm; el resto estimalo. ` : "Medidas: estimalas. ") +
+    `Guardá el asset en "${raiz}\\Mobiliario" (muebles) o "${raiz}\\Assets" (el resto).`);
+}
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "modelo";
+
+/* ---------- Claude trabaja solo: cada pedido lanza Claude Code en segundo plano ---------- */
+const REGLAS = `
+
+Trabajás sin nadie mirando: no preguntes nada (el formato y las medidas ya están definidos arriba; lo que falte, estimalo y anotalo en LEEME.txt) y no mandes vistas al chat.
+Si no tenés Magnific para las texturas, usá las texturas de la biblioteca o colores lisos.
+Al terminar, en pedido.json poné "estado": "hecho" y "asset": "<NOMBRE>". Si no se puede, poné "estado": "error" y "detalle": "<por qué>".`;
+let claudeExe = null;
+async function buscarClaude() {
+  if (claudeExe) return claudeExe;
+  const r = await D.childProcess.exec("where claude", {timeout: 15000}).catch(() => null);
+  const w = r?.stdout?.split(/\r?\n/).find(l => /\.(exe|cmd)$/i.test(l.trim()));
+  if (w) return (claudeExe = w.trim());
+  const base = J(await D.os.homedir(), "AppData", "Roaming", "Claude", "claude-code"); // el que trae la app de escritorio
+  const vers = (await D.fs.readdir(base).catch(() => [])).filter(e => e.isDirectory).map(e => e.name)
+    .sort((x, y) => y.localeCompare(x, undefined, {numeric: true}));
+  for (const v of vers) for (const h of await D.fs.readdir(J(base, v)).catch(() => [])) {
+    const p = J(base, v, h.name, "claude.exe"); if (await D.fs.exists(p)) return (claudeExe = p);
+  }
+  throw new Error("no encontré Claude Code: instalá la app de escritorio de Claude");
+}
+async function encargar(dir, orden) {
+  const exe = await buscarClaude();
+  await D.fs.writeFile(J(dir, "orden.txt"), orden + REGLAS, "utf8");
+  const tools = "Skill Read Write Edit Glob Grep Bash PowerShell mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__images_generate mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__images_split_grid mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__creations_wait mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__creations_read";
+  await D.fs.writeFile(J(dir, "encargo.cmd"), `@echo off\r\nchcp 65001 >nul\r\ncd /d "${raiz}"\r\n"${exe}" -p --permission-mode acceptEdits --allowedTools ${tools} < "${J(dir, "orden.txt")}" > "${J(dir, "claude.log")}" 2>&1\r\n`, "utf8");
+  const pj = J(dir, "pedido.json"), p = parse(await D.fs.readFile(pj, "utf8"));
+  p.estado = "modelando"; p.inicio = Date.now(); await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8");
+  await D.childProcess.exec(`powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath '${J(dir, "encargo.cmd").replace(/'/g, "''")}'"`, {timeout: 30000});
+  msg("Claude está modelando · te aviso al terminar"); vigilar();
+}
+// Revisa cada 15 s los pedidos en curso; cuando Claude marca "hecho", lo muestra.
+let vigT = null;
+async function vigilar() {
+  clearTimeout(vigT);
+  const dir = J(raiz, "_pedidos"); let activos = 0, listos = [];
+  for (const e of await D.fs.readdir(dir).catch(() => [])) {
+    if (!e.isDirectory) continue;
+    const pj = J(dir, e.name, "pedido.json"); let p; try { p = parse(await D.fs.readFile(pj, "utf8")); } catch { continue; }
+    if (p.estado === "modelando") { activos++; if (Date.now() - (p.inicio || 0) > 3600000) { p.estado = "error"; p.detalle = "Claude no terminó en una hora (ver claude.log)"; await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8"); } }
+    if ((p.estado === "hecho" || p.estado === "error") && p.inicio && !p.avisado) { listos.push(p); p.avisado = true; await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8"); }
+  }
+  await contarPedidos(); $("nped")?.classList.toggle("vivo", activos > 0);
+  for (const p of listos) {
+    if (p.estado === "error") { msg("no se pudo: " + (p.detalle || p.nombre || p.id)); continue; }
+    await escanear(); const n = assets.findIndex(x => x.name === p.asset); if (n >= 0) { i = n; fi = 0; }
+    await pintar(); msg("listo · " + (p.asset || "").replace(/^(MOB|AST)-/, "").replace(/-/g, " "));
+  }
+  if (activos) vigT = setTimeout(vigilar, 15000);
+}
+/* ---------- carpeta de trabajo ---------- */
+async function elegirCarpeta() {
+  const ini = raiz.replace(/'/g, "''");
+  const ps = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true}; " +
+    `$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Carpeta donde Claude guarda los modelos'; $d.SelectedPath='${ini}'; if($d.ShowDialog($f) -eq 'OK'){[Console]::Out.Write($d.SelectedPath)}`;
+  const r = await D.childProcess.exec(`powershell -NoProfile -STA -Command "${ps}"`, {timeout: 600000});
+  return usarCarpeta(r.stdout.trim());
+}
+async function usarCarpeta(p) {
+  if (!p) return;
+  let c = {}; try { c = parse(await D.fs.readFile(CFG, "utf8")); } catch {}
+  c.biblioteca = p; await D.fs.writeFile(CFG, JSON.stringify(c, null, 2), "utf8");
+  for (const s of [...SUBS, "_pedidos"]) await D.fs.mkdir(J(p, s), {recursive: true}).catch(() => {});
+  raiz = p; await escanear(); await pintar(); msg("carpeta: " + p.split("\\").pop());
+}
+
+/* ---------- eventos ---------- */
+$("prev").onclick = () => ir(-1); $("next").onclick = () => ir(1);
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") { if (e.key === "Enter" && ped) act(confirmarPedido); if (e.key === "Escape" && ped) cerrarPedido(); return; } if (e.key === "ArrowLeft") ir(-1); if (e.key === "ArrowRight") ir(1); if (e.key === "Escape" && ped) cerrarPedido(); });
+// Menu de formatos: los exportados se eligen; los que faltan se generan (Blender con el script del modelo, o Claude).
+const fm = $("fmenu");
+function menuFormatos() {
+  if (fm.classList.toggle("on") === false) return;
+  const a = assets[i];
+  fm.replaceChildren(...FMTS.map(([k, l]) => {
+    const idx = a.files.findIndex(f => f.f === l);
+    const b = document.createElement("button");
+    b.className = "chip" + (idx === fi ? " sel" : "") + (idx < 0 ? " no" : "");
+    b.textContent = idx < 0 ? "+ " + l : l;
+    b.title = idx < 0 ? `Generar ${l}` : l;
+    b.onclick = async e => {
+      e.stopPropagation(); fm.classList.remove("on");
+      if (idx >= 0) { fi = idx; return pintar(false); }
+      act(() => exportar(a, k, l));
+    };
+    return b;
+  }));
+}
+// Exporta un formato nuevo corriendo Blender en segundo plano con el script del modelo (sin Claude).
+let blenderExe = null, ocupado = false;
+async function buscarBlender() {
+  if (blenderExe) return blenderExe;
+  const base = "C:\\Program Files\\Blender Foundation";
+  const dirs = (await D.fs.readdir(base).catch(() => [])).filter(d => d.isDirectory).map(d => d.name)
+    .sort((x, y) => (parseFloat(y.replace(/[^\d.]/g, "")) || 0) - (parseFloat(x.replace(/[^\d.]/g, "")) || 0));
+  for (const d of dirs) { const p = J(base, d, "blender.exe"); if (await D.fs.exists(p)) return (blenderExe = p); }
+  throw new Error("no encontré Blender instalado");
+}
+async function exportar(a, k, l) {
+  if (ocupado) return msg("ya hay una exportación en curso");
+  const script0 = J(a.dir, "_scripts", a.name + "_blender.py");
+  if (k === "skp" || !(await D.fs.exists(script0))) { // .skp (necesita SketchUp) o modelo sin script: lo hace Claude
+    const d = new Date(), z = n => String(n).padStart(2, "0");
+    const id = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+    const dir = J(raiz, "_pedidos", id); await D.fs.mkdir(dir, {recursive: true});
+    await D.fs.writeFile(J(dir, "pedido.json"), JSON.stringify({id, formatos: [k], asset: a.name, estado: "pendiente", creado: d.toLocaleString("es-AR")}, null, 2), "utf8");
+    return encargar(dir, `Exportá el asset de Taller 3D "${a.name}" (carpeta "${a.dir}") también en formato ${k} con la skill asset-3d-cgi` + (k === "skp" ? " (abrí SketchUp si hace falta)." : "; si no tiene script de Blender, rehacelo con la skill desde sus referencias."));
+  }
+  const script = J(a.dir, "_scripts", a.name + "_blender.py");
+  if (!(await D.fs.exists(script))) throw new Error("este modelo no tiene script de Blender");
+  const bl = await buscarBlender();
+  const tengo = a.files.filter(f => f.ok).map(f => f.f.toLowerCase());
+  const fmts = [...new Set([...tengo.filter(x => x !== "skp"), k])].join(",");
+  ocupado = true; $("spin").classList.add("on"); msg(`generando ${l}…`);
+  try {
+    const r = await D.childProcess.exec(`"${bl}" -b --python "${script}" -- export ${fmts}`,{timeout: 900000});
+    if (!/RESULT exported/.test(r.stdout)) throw new Error("Blender no terminó la exportación");
+  } finally { ocupado = false; $("spin").classList.remove("on"); }
+  await escanear();
+  const n = assets.findIndex(x => x.name === a.name); if (n >= 0) i = n;
+  fi = Math.max(0, assets[i].files.findIndex(f => f.f === l));
+  await pintar(false); msg(`${l} listo`);
+}
+$("fmt").onclick = e => { e.stopPropagation(); if (assets[i]) menuFormatos(); };
+addEventListener("click", () => fm.classList.remove("on"));
+// Pegar imagenes (Ctrl+V) igual que soltarlas
+addEventListener("paste", e => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (!files.length) return;
+  e.preventDefault();
+  if (!D?.fs) return msg("instalá la app primero");
+  abrirPedido(ped ? [...ped.imgs, ...files] : files);
+});
+$("dl").onclick = () => act(async () => { const f = assets[i].files[fi]; const dst = J(await D.os.homedir(), "Downloads", f.path.split("\\").pop()); await D.fs.copyFile(f.path, dst); await D.shell.showItemInFolder(dst); }, "copiado a Descargas");
+// Descartar: primer toque arma, segundo (dentro de 3 s) manda la carpeta del modelo a la papelera
+let delT = null;
+function armado(on) { $("del").classList.toggle("k", on); clearTimeout(delT); if (on) delT = setTimeout(() => armado(false), 3000); }
+$("del").onclick = () => {
+  const a = assets[i]; if (!a) return;
+  if (!$("del").classList.contains("k")) { armado(true); return msg("tocá otra vez para descartar"); }
+  armado(false);
+  act(async () => { await D.shell.trashItem(a.dir); await escanear(); fi = 0; await pintar(); }, "descartado · está en la papelera");
+};
+$("loc").onclick = () => act(() => D.shell.showItemInFolder(assets[i].files[fi].path));
+$("add").onclick = () => ped ? act(confirmarPedido) : $("file").click();
+$("cfg").onclick = () => ped ? cerrarPedido() : act(elegirCarpeta);
+$("file").onchange = e => { if (e.target.files.length) abrirPedido(e.target.files); e.target.value = ""; };
+const B = $("b"); let dc = 0;
+B.addEventListener("dragenter", e => { e.preventDefault(); dc++; B.classList.add("over"); });
+B.addEventListener("dragover", e => e.preventDefault());
+B.addEventListener("dragleave", () => { if (--dc <= 0) { dc = 0; B.classList.remove("over"); } });
+B.addEventListener("drop", e => { e.preventDefault(); dc = 0; B.classList.remove("over"); if (!D?.fs) return msg("instalá la app primero"); if (e.dataTransfer.files.length) abrirPedido(e.dataTransfer.files); });
+
+/* ---------- arranque ---------- */
+function gate(text, label, fn) { $("gatebox").replaceChildren(Object.assign(document.createElement("div"), {textContent: text}), ...(label ? [Object.assign(document.createElement("button"), {textContent: label, onclick: fn})] : [])); $("gate").classList.add("on"); }
+async function icono(size) {
+  await document.fonts.load("700 100px Inter").catch(() => {});
+  const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"), s = size / 256;
+  x.fillStyle = "#1a1a1a"; x.fillRect(0, 0, size, size); x.fillStyle = "#fff";
+  x.font = `700 ${(size < 100 ? 230 : 150) * s}px Inter, Arial, sans-serif`;
+  if (size < 100) { x.textAlign = "center"; x.fillText("n", 128 * s, 205 * s); } else { x.fillText("n", 34 * s, 214 * s); x.fillRect(146 * s, 196 * s, 18 * s, 18 * s); }
+  return c.toDataURL("image/png");
+}
+async function listo() {
+  $("gate").classList.remove("on");
+  await leerCfg(); await escanear().catch(e => msg(e.message)); await pintar(); vigilar();
+  D.tray.set({icon: await icono(64), iconIsTemplate: false, toolTip: "Taller 3D", menu: [
+    {label: "Mostrar", click: () => D.window.show()},
+    {label: "Abrir carpeta de modelos", click: () => D.shell.openPath(raiz).catch(() => {})},
+    {label: "Actualizar", click: () => escanear().then(() => pintar()).catch(() => {})}]}).catch(() => {});
+  D.globalShortcut.register("CmdOrCtrl+Shift+3", () => D.window.show()).catch(() => {});
+  addEventListener("focus", () => escanear().then(() => pintar(false)).catch(() => {}));
+}
+async function main() {
+  D = await window.claude?.use?.("desktop");
+  if (D?.fs) {
+    icono(256).then(u => D.app.dock.setIcon(u)).catch(() => {});
+    // Sin el permiso "overlay" el marco y el "siempre encima" se rechazan: ventana chica normal hasta que se otorgue.
+    const BASE = {resizable: false, maximizable: false, fullscreenable: false, width: 302, height: 302};
+    const BUB = {...BASE, frame: false, transparent: true, alwaysOnTop: true, hasShadow: false, dragHeight: 0};
+    const ventana = ov => D.window.setOptions(ov ? BUB : BASE)
+      .then(() => D.window.place({anchor: "bottom_right", margin: 10, width: 302, height: 302}))
+      .catch(e => { console.error(e); if (ov) return D.window.setOptions(BASE).catch(() => {}); });
+    const st = await D.permissions.state();
+    await ventana(st.overlay === "granted");
+    if (st["full-access"] === "granted" && st.overlay !== "prompt") return listo();
+    gate("La burbuja necesita acceso a tus carpetas y a flotar encima de las ventanas.", "dar acceso", async () => {
+      const p = await D.permissions.request().catch(() => ({}));
+      if (p.overlay === "granted") await ventana(true); // recarga la ventana ya como burbuja
+      if (p["full-access"] === "granted") listo();
+      else D.permissions.manage().catch(() => {});
+    });
+    return;
+  }
+  for (const id of ["prev", "next", "dl", "loc", "add", "cfg"]) $(id).disabled = true;
+  $("name").textContent = "taller 3d"; $("dims").textContent = "app de escritorio";
+  const s = await D?.install?.state().catch(() => "unavailable");
+  if (s === "available") gate("Instalala para usarla como burbuja en tu escritorio.", "instalar", () => D.install.request().catch(() => {}));
+  else if (s === "installed" && D.install.open) gate("Ya está instalada en esta computadora.", "abrir", () => D.install.open().catch(() => {}));
+  else gate("Para usarla como burbuja: menú ⋯ de esta pestaña → Instalar como app. Después abrila desde tus apps.");
+}
+main();
+}
+</script>
+</body>
+</html>
