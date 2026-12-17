@@ -97,8 +97,7 @@ html.native #tl .pc{display:none}
       <button id="del" title="Descartar modelo (va a la papelera)"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/></svg></button>
     </div>
     <div>
-      <button id="dl" class="k" title="Copiar a Descargas"><svg viewBox="0 0 16 16"><path d="M8 2v8m-3.5-3L8 10.5 11.5 7M3 13.5h10"/></svg></button>
-      <button id="loc" title="Ver ubicación del archivo"><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.2 1.5H14v6.5H2z"/></svg></button>
+      <button id="dl" class="k" title="Abrir la ubicación del archivo"><svg viewBox="0 0 16 16"><path d="M8 2v8m-3.5-3L8 10.5 11.5 7M3 13.5h10"/></svg></button>
       <button id="add" title="Nuevo modelo desde fotos"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="badge" id="nped"></span></button>
       <button id="cfg" title="Carpeta de trabajo e IA que modela"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4l1.4 1.4m6.4 6.4 1.4 1.4m0-9.2-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg></button>
     </div>
@@ -208,13 +207,13 @@ async function pintar(load = true) {
   const a = assets[i];
   $("prev").disabled = $("next").disabled = assets.length < 2;
   $("tn").textContent = assets.length ? `${i + 1}/${assets.length}` : "";
-  if (!a) { $("del").disabled = true; clear(); $("name").textContent = "sin modelos"; $("dims").textContent = "soltá fotos para empezar"; $("fmt").hidden = true; $("dl").disabled = $("loc").disabled = true; return; }
+  if (!a) { $("del").disabled = true; clear(); $("name").textContent = "sin modelos"; $("dims").textContent = "soltá fotos para empezar"; $("fmt").hidden = true; $("dl").disabled = true; return; }
   $("name").textContent = a.name.replace(/^(MOB|AST)-/, "").replace(/-/g, " ");
   $("dims").textContent = a.medidas ? a.medidas.map(fmt1).join(" × ") + " cm" : "";
   fi = Math.min(fi, Math.max(a.files.length - 1, 0));
   const f = a.files[fi];
   $("fmt").hidden = !a; $("fmt").textContent = (f ? f.f : "formatos") + " ▾";
-  $("dl").disabled = $("loc").disabled = !f?.ok; $("del").disabled = false; armado(false);
+  $("dl").disabled = !f?.ok; $("del").disabled = false; armado(false);
   if (!load) return;
   const glb = J(a.dir, "previews", a.name + "_visor.glb");
   if (await D.fs.exists(glb) && await show(glb)) return;
@@ -249,7 +248,7 @@ function modoPedido(on) {
   $("add").title = on ? "Confirmar pedido" : "Nuevo modelo desde fotos";
   $("cfg").innerHTML = on ? '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>' : '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4l1.4 1.4m6.4 6.4 1.4 1.4m0-9.2-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>';
   $("cfg").title = on ? "Cancelar" : "Carpeta de trabajo e IA que modela";
-  for (const id of ["prev", "next", "del", "dl", "loc"]) $(id).style.visibility = on ? "hidden" : "";
+  for (const id of ["prev", "next", "del", "dl"]) $(id).style.visibility = on ? "hidden" : "";
   $("fmt").style.visibility = on ? "hidden" : "";
   if (!on) { contarPedidos(); }
 }
@@ -433,7 +432,7 @@ addEventListener("paste", e => {
   if (!D?.fs) return msg("instalá la app primero");
   abrirPedido(ped ? [...ped.imgs, ...files] : files);
 });
-$("dl").onclick = () => act(async () => { const f = assets[i].files[fi]; const dst = J(await D.os.homedir(), "Downloads", f.path.split("\\").pop()); await D.fs.copyFile(f.path, dst); await D.shell.showItemInFolder(dst); }, "copiado a Descargas");
+$("dl").onclick = () => act(() => D.shell.showItemInFolder(assets[i].files[fi].path)); // abre la carpeta con el archivo marcado, sin copiarlo
 // Descartar: primer toque arma, segundo (dentro de 3 s) manda la carpeta del modelo a la papelera
 let delT = null;
 function armado(on) { $("del").classList.toggle("k", on); clearTimeout(delT); if (on) delT = setTimeout(() => armado(false), 3000); }
@@ -443,7 +442,6 @@ $("del").onclick = () => {
   armado(false);
   act(async () => { await D.shell.trashItem(a.dir); await escanear(); fi = 0; await pintar(); }, "descartado · está en la papelera");
 };
-$("loc").onclick = () => act(() => D.shell.showItemInFolder(assets[i].files[fi].path));
 $("add").onclick = e => ped ? act(confirmarPedido) : e.target.closest("#nped") && $("nped").textContent ? act(lanzarPendientes) : $("file").click();
 $("cfg").onclick = e => { e.stopPropagation(); if (ped) return cerrarPedido(); menuAjustes(); };
 function menuAjustes() {
@@ -504,7 +502,7 @@ async function main() {
     });
     return;
   }
-  for (const id of ["prev", "next", "dl", "loc", "add", "cfg"]) $(id).disabled = true;
+  for (const id of ["prev", "next", "dl", "add", "cfg"]) $(id).disabled = true;
   $("name").textContent = "taller 3d"; $("dims").textContent = "app de escritorio";
   const s = await D?.install?.state().catch(() => "unavailable");
   if (s === "available") gate("Instalala para usarla como burbuja en tu escritorio.", "instalar", () => D.install.request().catch(() => {}));

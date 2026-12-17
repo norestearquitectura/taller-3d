@@ -36,7 +36,7 @@ Pasa la foto de un mueble u objeto a un modelo 3D a escala, listo para arrastrar
 2. **Biblioteca:**
    - **‹ ›** pasa de modelo, y arrastrar el visor lo gira.
    - **▾** cambia de formato. **+ FBX** y los demás que falten se generan solos (SKP necesita SketchUp instalado).
-   - **↓** copia el archivo a Descargas, y la carpeta muestra dónde está. El `.obj` sale suelto, con su `.mtl` y las texturas al lado, para arrastrarlo directo al programa.
+   - **↓** abre la carpeta del archivo, con el archivo marcado, sin copiarlo. El `.obj` sale suelto, con su `.mtl` y las texturas al lado, para arrastrarlo directo al programa.
    - El tacho descarta el modelo con dos toques y lo manda a la papelera.
 3. **Engranaje:**
    - **Carpeta:** dónde se guarda todo (`Mobiliario\`, `Assets\` y `_pedidos\`). Si es una carpeta compartida (OneDrive, Drive para escritorio o red), todo el equipo ve la misma biblioteca.
