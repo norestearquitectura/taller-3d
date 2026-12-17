@@ -41,6 +41,9 @@ button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5
 #fmenu .sel{background:var(--ink);color:#fff}
 #fmenu .no{border-style:dashed;color:var(--mute)}
 #fmenu .no:hover{color:#fff}
+#fmenu .tit{font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:4px 2px 0}
+html.native #b{border:0;border-radius:0;width:100vw;height:100vh}
+html.native #tl .pc{display:none}
 .badge{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;border-radius:8px;background:var(--ink);color:#fff;font-size:9px;display:grid;place-items:center;padding:0 3px;border:1px solid #fff}
 .badge:empty{display:none}
 #drop{position:absolute;inset:0;background:var(--ink);color:#fff;display:none;place-items:center;text-align:center;font-size:11px;letter-spacing:.02em}
@@ -97,7 +100,7 @@ button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5
       <button id="dl" class="k" title="Copiar a Descargas"><svg viewBox="0 0 16 16"><path d="M8 2v8m-3.5-3L8 10.5 11.5 7M3 13.5h10"/></svg></button>
       <button id="loc" title="Ver ubicación del archivo"><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.2 1.5H14v6.5H2z"/></svg></button>
       <button id="add" title="Nuevo modelo desde fotos"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="badge" id="nped"></span></button>
-      <button id="cfg" title="Elegir carpeta de trabajo"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4l1.4 1.4m6.4 6.4 1.4 1.4m0-9.2-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg></button>
+      <button id="cfg" title="Carpeta de trabajo e IA que modela"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4l1.4 1.4m6.4 6.4 1.4 1.4m0-9.2-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg></button>
     </div>
   </div>
   <div id="ped" role="dialog" aria-label="Nuevo pedido">
@@ -123,7 +126,7 @@ const EXT = {fbx: "FBX", skp: "SKP", glb: "GLB", zip: "OBJ", obj: "OBJ"};
 const IMG = /\.(jpe?g|png|webp|heic|heif|avif|tiff?|bmp|gif)$/i;
 const $ = id => document.getElementById(id);
 const J = (...p) => p.join("\\").replace(/\\+/g, "\\");
-let D = null, raiz = DEF, assets = [], i = 0, fi = 0, ped = null;
+let agente = "claude", agenteCmd = "", HOME = "", D = null, raiz = DEF, assets = [], i = 0, fi = 0, ped = null;
 
 let mt; function msg(t) { const m = $("msg"); m.textContent = t; m.classList.add("on"); clearTimeout(mt); mt = setTimeout(() => m.classList.remove("on"), 2400); }
 const parse = s => JSON.parse(s.replace(/^\uFEFF/, ""));
@@ -173,7 +176,8 @@ cv.addEventListener("pointermove", e => { if (drag) ang = drag.a + (e.clientX - 
 cv.addEventListener("pointerup", () => { drag = null; });
 
 /* ---------- biblioteca ---------- */
-async function leerCfg() { raiz = J(await D.os.homedir(), "Documents", "Taller 3D"); try { const c = parse(await D.fs.readFile(CFG, "utf8")); if (c.biblioteca) raiz = c.biblioteca; } catch {} }
+async function leerCfg() { HOME = await D.os.homedir(); raiz = J(HOME, "Documents", "Taller 3D"); try { const c = parse(await D.fs.readFile(CFG, "utf8")); if (c.biblioteca) raiz = c.biblioteca; if (AG[c.agente]) agente = c.agente; agenteCmd = c.agente_cmd || ""; } catch {} }
+async function guardarCfg(k, v) { let c = {}; try { c = parse(await D.fs.readFile(CFG, "utf8")); } catch {} c[k] = v; await D.fs.writeFile(CFG, JSON.stringify(c, null, 2), "utf8"); }
 async function escanear() {
   const out = [];
   for (const sub of SUBS) {
@@ -237,14 +241,14 @@ function abrirPedido(files) {
   $("fotos").replaceChildren(...imgs.map((f, n) => { const fg = document.createElement("figure"); const im = document.createElement("img"); im.src = URL.createObjectURL(f); im.alt = ""; fg.append(im); if (VISTA[n]) { const s = document.createElement("span"); s.textContent = VISTA[n]; fg.append(s); } return fg; }));
   $("pnom").value = ""; $("palto").value = "";
   $("fmts").replaceChildren(...FMTS.filter(([k]) => k !== "skp").map(([k, l]) => { const b = document.createElement("button"); b.className = "chip" + (ped.fmts.has(k) ? " on" : ""); b.textContent = l; b.onclick = () => { ped.fmts.has(k) ? ped.fmts.delete(k) : ped.fmts.add(k); b.classList.toggle("on"); }; return b; }));
-  $("pedinfo").textContent = "✓ y Claude lo modela solo · tarda unos minutos";
+  $("pedinfo").textContent = `✓ y ${AG[agente]} lo modela solo · tarda unos minutos`;
   $("ped").classList.add("on"); modoPedido(true); setTimeout(() => $("pnom").focus(), 50);
 }
 function modoPedido(on) {
   $("add").innerHTML = on ? '<svg viewBox="0 0 16 16"><path d="m3 8.5 3 3 7-7"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="badge" id="nped"></span>';
   $("add").title = on ? "Confirmar pedido" : "Nuevo modelo desde fotos";
   $("cfg").innerHTML = on ? '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>' : '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2m0 9v2M1.5 8h2m9 0h2M3.4 3.4l1.4 1.4m6.4 6.4 1.4 1.4m0-9.2-1.4 1.4M4.8 11.2l-1.4 1.4"/></svg>';
-  $("cfg").title = on ? "Cancelar" : "Elegir carpeta de trabajo";
+  $("cfg").title = on ? "Cancelar" : "Carpeta de trabajo e IA que modela";
   for (const id of ["prev", "next", "del", "dl", "loc"]) $(id).style.visibility = on ? "hidden" : "";
   $("fmt").style.visibility = on ? "hidden" : "";
   if (!on) { contarPedidos(); }
@@ -266,7 +270,7 @@ async function confirmarPedido() {
   cerrarPedido();
   await encargar(dir, ordenDe(dir, formatos, nombre, alto));
 }
-const ordenDe = (dir, formatos, nombre, alto) => `Modelá el pedido de Taller 3D en "${dir}" con la skill asset-3d-cgi. Formatos: ${(formatos || ["obj"]).join(", ")}. ` +
+const ordenDe = (dir, formatos, nombre, alto) => `Modelá el pedido de Taller 3D en "${dir}" con la skill asset-3d-cgi (${skillNota()}). Formatos: ${(formatos || ["obj"]).join(", ")}. ` +
   (nombre ? `Nombre: ${nombre}. ` : "Elegí el nombre MOB-/AST- según lo que muestren las fotos. ") + (alto ? `Alto real: ${alto} cm; el resto estimalo. ` : "Medidas: estimalas. ") +
   `Guardá el asset en "${raiz}\\Mobiliario" (muebles) o "${raiz}\\Assets" (el resto).`;
 // Tocar el numero sobre + lanza los pedidos que quedaron pendientes (sin Claude trabajando en ellos).
@@ -278,7 +282,7 @@ async function lanzarPendientes() {
     if (p.estado !== "pendiente") continue;
     await encargar(dir, p.orden || ordenDe(dir, p.formatos, p.nombre, p.alto_cm)); n++;
   }
-  msg(n ? `Claude está modelando ${n} pedido${n > 1 ? "s" : ""}` : "no hay pedidos pendientes · Claude ya está trabajando");
+  msg(n ? `${AG[agente]} está modelando ${n} pedido${n > 1 ? "s" : ""}` : "no hay pedidos pendientes");
 }
 const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "modelo";
 
@@ -302,15 +306,29 @@ async function buscarClaude() {
   }
   throw new Error("no encontré Claude Code: instalá la app de escritorio de Claude");
 }
-async function encargar(dir, orden) {
+// IA que modela los pedidos: se elige en el engranaje. Cualquier agente que lea archivos y corra comandos sirve.
+const AG = {claude: "Claude", codex: "Codex", gemini: "Gemini", otro: "tu IA"};
+const skillNota = () => `instrucciones en ${J(HOME, ".claude", "skills", "asset-3d-cgi", "SKILL.md")}; si no la tenés cargada, leela antes de empezar`;
+async function lineaAgente(dir) {
+  const orden = J(dir, "orden.txt"), log = `> "${J(dir, "agente.log")}" 2>&1`;
+  const prompt = `Lee el archivo ${orden} y cumpli sus instrucciones al pie de la letra.`;
+  if (agente === "codex") return `codex exec --full-auto --skip-git-repo-check "${prompt}" ${log}`;
+  if (agente === "gemini") return `gemini --yolo -p "${prompt}" ${log}`;
+  if (agente === "otro") {
+    if (!agenteCmd) throw new Error("falta agente_cmd en asset-3d-cgi.json");
+    return agenteCmd.split("{orden}").join(orden).split("{prompt}").join(prompt) + " " + log;
+  }
   const exe = await buscarClaude();
-  await D.fs.writeFile(J(dir, "orden.txt"), orden + REGLAS, "utf8");
   const tools = "Skill Read Write Edit Glob Grep Bash PowerShell mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__images_generate mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__images_split_grid mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__creations_wait mcp__b78a6443-6800-44b3-9a9e-b00095c04f45__creations_read";
-  await D.fs.writeFile(J(dir, "encargo.cmd"), `@echo off\r\nchcp 65001 >nul\r\ncd /d "${raiz}"\r\n"${exe}" -p --permission-mode acceptEdits --allowedTools ${tools} < "${J(dir, "orden.txt")}" > "${J(dir, "claude.log")}" 2>&1\r\n`, "utf8");
+  return `"${exe}" -p --permission-mode acceptEdits --allowedTools ${tools} < "${orden}" ${log}`;
+}
+async function encargar(dir, orden) {
+  await D.fs.writeFile(J(dir, "orden.txt"), orden + REGLAS, "utf8");
+  await D.fs.writeFile(J(dir, "encargo.cmd"), `@echo off\r\nchcp 65001 >nul\r\ncd /d "${raiz}"\r\n${await lineaAgente(dir)}\r\n`, "utf8");
   const pj = J(dir, "pedido.json"), p = parse(await D.fs.readFile(pj, "utf8"));
-  p.estado = "modelando"; p.inicio = Date.now(); await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8");
+  p.estado = "modelando"; p.inicio = Date.now(); p.agente = agente; await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8");
   await D.childProcess.exec(`powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath '${J(dir, "encargo.cmd").replace(/'/g, "''")}'"`, {timeout: 30000});
-  msg("Claude está modelando · te aviso al terminar"); vigilar();
+  msg(`${AG[agente]} está modelando · te aviso al terminar`); vigilar();
 }
 // Revisa cada 15 s los pedidos en curso; cuando Claude marca "hecho", lo muestra.
 let vigT = null;
@@ -320,7 +338,7 @@ async function vigilar() {
   for (const e of await D.fs.readdir(dir).catch(() => [])) {
     if (!e.isDirectory) continue;
     const pj = J(dir, e.name, "pedido.json"); let p; try { p = parse(await D.fs.readFile(pj, "utf8")); } catch { continue; }
-    if (p.estado === "modelando") { activos++; if (Date.now() - (p.inicio || 0) > 3600000) { p.estado = "error"; p.detalle = "Claude no terminó en una hora (ver claude.log)"; await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8"); } }
+    if (p.estado === "modelando") { activos++; if (Date.now() - (p.inicio || 0) > 3600000) { p.estado = "error"; p.detalle = "la IA no terminó en una hora (ver agente.log)"; await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8"); } }
     if ((p.estado === "hecho" || p.estado === "error") && p.inicio && !p.avisado) { listos.push(p); p.avisado = true; await D.fs.writeFile(pj, JSON.stringify(p, null, 2), "utf8"); }
   }
   await contarPedidos(); $("nped")?.classList.toggle("vivo", activos > 0);
@@ -333,6 +351,7 @@ async function vigilar() {
 }
 /* ---------- carpeta de trabajo ---------- */
 async function elegirCarpeta() {
+  if (D.native?.pickFolder) return usarCarpeta(await D.native.pickFolder(raiz));
   const ini = raiz.replace(/'/g, "''");
   const ps = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true}; " +
     `$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Carpeta donde Claude guarda los modelos'; $d.SelectedPath='${ini}'; if($d.ShowDialog($f) -eq 'OK'){[Console]::Out.Write($d.SelectedPath)}`;
@@ -387,7 +406,7 @@ async function exportar(a, k, l) {
     const id = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
     const dir = J(raiz, "_pedidos", id); await D.fs.mkdir(dir, {recursive: true});
     await D.fs.writeFile(J(dir, "pedido.json"), JSON.stringify({id, formatos: [k], asset: a.name, estado: "pendiente", creado: d.toLocaleString("es-AR")}, null, 2), "utf8");
-    return encargar(dir, `Exportá el asset de Taller 3D "${a.name}" (carpeta "${a.dir}") también en formato ${k} con la skill asset-3d-cgi` + (k === "skp" ? " (abrí SketchUp si hace falta)." : "; si no tiene script de Blender, rehacelo con la skill desde sus referencias."));
+    return encargar(dir, `Exportá el asset de Taller 3D "${a.name}" (carpeta "${a.dir}") también en formato ${k} con la skill asset-3d-cgi (${skillNota()})` + (k === "skp" ? " (abrí SketchUp si hace falta)." : "; si no tiene script de Blender, rehacelo con la skill desde sus referencias."));
   }
   const script = J(a.dir, "_scripts", a.name + "_blender.py");
   if (!(await D.fs.exists(script))) throw new Error("este modelo no tiene script de Blender");
@@ -426,7 +445,17 @@ $("del").onclick = () => {
 };
 $("loc").onclick = () => act(() => D.shell.showItemInFolder(assets[i].files[fi].path));
 $("add").onclick = e => ped ? act(confirmarPedido) : e.target.closest("#nped") && $("nped").textContent ? act(lanzarPendientes) : $("file").click();
-$("cfg").onclick = () => ped ? cerrarPedido() : act(elegirCarpeta);
+$("cfg").onclick = e => { e.stopPropagation(); if (ped) return cerrarPedido(); menuAjustes(); };
+function menuAjustes() {
+  if (fm.classList.toggle("on") === false) return;
+  const chip = (txt, sel, fn, tip) => { const b = document.createElement("button"); b.className = "chip" + (sel ? " sel" : ""); b.textContent = txt; if (tip) b.title = tip; b.onclick = ev => { ev.stopPropagation(); fm.classList.remove("on"); fn(); }; return b; };
+  const tit = s => Object.assign(document.createElement("div"), {className: "tit", textContent: s});
+  fm.replaceChildren(tit("carpeta"), chip(raiz.split("\\").pop() + " …", false, () => act(elegirCarpeta), raiz), tit("ia que modela"),
+    ...Object.entries(AG).map(([k, l]) => chip(k === "otro" ? "otra" : l, k === agente, () => act(async () => {
+      if (k === "otro" && !agenteCmd) throw new Error("escribí agente_cmd en " + CFG);
+      agente = k; await guardarCfg("agente", k); msg("modela: " + AG[k]);
+    }), k === "otro" ? "Comando propio: agente_cmd en " + CFG : "")));
+}
 $("file").onchange = e => { if (e.target.files.length) abrirPedido(e.target.files); e.target.value = ""; };
 const B = $("b"); let dc = 0;
 B.addEventListener("dragenter", e => { e.preventDefault(); dc++; B.classList.add("over"); });

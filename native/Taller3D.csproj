@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Taller 3D nativo: la misma burbuja (../index.html) en una ventana de Windows con WebView2.
+       Un adaptador (bridge.js + Bridge.cs) imita la API desktop de Claude, asi index.html no cambia. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Taller3D</AssemblyName>
+    <RootNamespace>Taller3D</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>taller3d.ico</ApplicationIcon>
+    <Version>0.2.0</Version>
+    <Product>Taller 3D</Product>
+    <Company>noreste ARQ.</Company>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\index.html" Link="app\index.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="bridge.js" Link="app\bridge.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="vendor\**\*" Link="app\vendor\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
+

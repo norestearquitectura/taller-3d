@@ -32,5 +32,8 @@ if (Get-Command python -ErrorAction SilentlyContinue) { Write-Host "Python: ok" 
 $su = Get-ChildItem "C:\Program Files\SketchUp" -Recurse -Filter SketchUp.exe -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($su) { Write-Host "SketchUp: $($su.FullName)" } else { Write-Host "SketchUp no encontrado (solo hace falta para entregar .skp)" }
 
-if (Test-Path "$env:APPDATA\Claude\claude-code") { Write-Host "Claude Code: ok (viene con la app de escritorio)" } else { Write-Host "FALTA la app de escritorio de Claude: https://claude.ai/download" -ForegroundColor Yellow }
-Write-Host "`nListo. Abri la app Taller 3D desde la app de escritorio de Claude (menu ... > Instalar como app).`n"
+$ias = @()
+if (Test-Path "$env:APPDATA\Claude\claude-code") { $ias += "Claude Code" }
+foreach ($c in "claude", "codex", "gemini") { if (Get-Command $c -ErrorAction SilentlyContinue) { $ias += $c } }
+if ($ias) { Write-Host "IA para modelar: $(($ias | Select-Object -Unique) -join ', ')" } else { Write-Host "FALTA una IA de linea de comandos: app de escritorio de Claude (https://claude.ai/download), Codex CLI o Gemini CLI" -ForegroundColor Yellow }
+Write-Host "`nListo. Abri Taller3D.exe (Releases del repositorio) o la app Taller 3D desde Claude (menu ... > Instalar como app).`n"
