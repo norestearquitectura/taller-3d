@@ -227,6 +227,7 @@ async function contarPedidos() {
   let n = 0; const dir = J(raiz, "_pedidos");
   try { for (const e of await D.fs.readdir(dir)) { if (!e.isDirectory) continue; try { const p = parse(await D.fs.readFile(J(dir, e.name, "pedido.json"), "utf8")); if (p.estado === "pendiente" || p.estado === "modelando") n++; } catch {} } } catch {}
   $("nped").textContent = n || "";
+  $("nped").title = n ? "Tocá para que Claude modele los pedidos pendientes" : "";
 }
 function abrirPedido(files) {
   const imgs = [...files].filter(f => f.type.startsWith("image/") || IMG.test(f.name));
@@ -263,9 +264,21 @@ async function confirmarPedido() {
   const asset = "MOB-" + slug(nombre || "pedido-" + id);
   await D.fs.writeFile(J(dir, "pedido.json"), JSON.stringify({id, fotos, formatos, nombre, asset, alto_cm: alto, estado: "pendiente", creado: d.toLocaleString("es-AR")}, null, 2), "utf8");
   cerrarPedido();
-  await encargar(dir, `Modelá el pedido de Taller 3D en "${dir}" con la skill asset-3d-cgi. Formatos: ${formatos.join(", ")}. ` +
-    (nombre ? `Nombre: ${nombre}. ` : "Elegí el nombre MOB-/AST- según lo que muestren las fotos. ") + (alto ? `Alto real: ${alto} cm; el resto estimalo. ` : "Medidas: estimalas. ") +
-    `Guardá el asset en "${raiz}\\Mobiliario" (muebles) o "${raiz}\\Assets" (el resto).`);
+  await encargar(dir, ordenDe(dir, formatos, nombre, alto));
+}
+const ordenDe = (dir, formatos, nombre, alto) => `Modelá el pedido de Taller 3D en "${dir}" con la skill asset-3d-cgi. Formatos: ${(formatos || ["obj"]).join(", ")}. ` +
+  (nombre ? `Nombre: ${nombre}. ` : "Elegí el nombre MOB-/AST- según lo que muestren las fotos. ") + (alto ? `Alto real: ${alto} cm; el resto estimalo. ` : "Medidas: estimalas. ") +
+  `Guardá el asset en "${raiz}\\Mobiliario" (muebles) o "${raiz}\\Assets" (el resto).`;
+// Tocar el numero sobre + lanza los pedidos que quedaron pendientes (sin Claude trabajando en ellos).
+async function lanzarPendientes() {
+  const base = J(raiz, "_pedidos"); let n = 0;
+  for (const e of await D.fs.readdir(base).catch(() => [])) {
+    if (!e.isDirectory) continue;
+    const dir = J(base, e.name); let p; try { p = parse(await D.fs.readFile(J(dir, "pedido.json"), "utf8")); } catch { continue; }
+    if (p.estado !== "pendiente") continue;
+    await encargar(dir, p.orden || ordenDe(dir, p.formatos, p.nombre, p.alto_cm)); n++;
+  }
+  msg(n ? `Claude está modelando ${n} pedido${n > 1 ? "s" : ""}` : "no hay pedidos pendientes · Claude ya está trabajando");
 }
 const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "modelo";
 
@@ -412,7 +425,7 @@ $("del").onclick = () => {
   act(async () => { await D.shell.trashItem(a.dir); await escanear(); fi = 0; await pintar(); }, "descartado · está en la papelera");
 };
 $("loc").onclick = () => act(() => D.shell.showItemInFolder(assets[i].files[fi].path));
-$("add").onclick = () => ped ? act(confirmarPedido) : $("file").click();
+$("add").onclick = e => ped ? act(confirmarPedido) : e.target.closest("#nped") && $("nped").textContent ? act(lanzarPendientes) : $("file").click();
 $("cfg").onclick = () => ped ? cerrarPedido() : act(elegirCarpeta);
 $("file").onchange = e => { if (e.target.files.length) abrirPedido(e.target.files); e.target.value = ""; };
 const B = $("b"); let dc = 0;
