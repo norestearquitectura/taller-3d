@@ -21,6 +21,8 @@ Pasa la foto de un mueble u objeto a un modelo 3D a escala, listo para arrastrar
 - SketchUp 2021 o posterior, solo si vas a entregar `.skp`.
 
 ## Instalación
+Para instalarlo con ayuda de Claude en otra computadora, seguí [INSTALAR-CON-CLAUDE.md](INSTALAR-CON-CLAUDE.md).
+
 1. Descargá este repositorio: **Code → Download ZIP**, y descomprimilo.
 2. Clic derecho en `instalar.ps1` → **Ejecutar con PowerShell**. Copia la skill, crea la carpeta de trabajo `Documentos\Taller 3D` y revisa qué tenés instalado.
 3. Abrí la burbuja de una de estas dos formas:
