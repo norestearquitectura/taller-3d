@@ -97,11 +97,17 @@ class Bubble : Form
 
     int Dip(int v) => (int)Math.Round(v * DeviceDpi / 96.0);
 
-    void Place()
+    int sizeDip = SIZE_DIP;
+    // anchor: a la esquina inferior derecha; pin: cambia el tamano dejando fija esa esquina (la burbuja crece desde arriba a la izquierda)
+    JsonObject Place(JsonNode p = null)
     {
+        var o = p as JsonObject;
+        if (o?["width"] is JsonNode w) sizeDip = Math.Clamp((int)Math.Round(w.GetValue<double>()), 150, 1200);
         var wa = Screen.FromControl(this).WorkingArea; // excluye la barra de tareas
-        int s = Dip(SIZE_DIP), m = Dip(MARGIN_DIP);
-        Bounds = new Rectangle(wa.Right - s - m, wa.Bottom - s - m, s, s);
+        int s = Dip(sizeDip), m = Dip(MARGIN_DIP);
+        if (o != null && o.ContainsKey("pin")) { var r = Bounds; Bounds = new Rectangle(r.Right - s, r.Bottom - s, s, s); }
+        else Bounds = new Rectangle(wa.Right - s - m, wa.Bottom - s - m, s, s);
+        return new JsonObject { ["width"] = sizeDip, ["height"] = sizeDip };
     }
 
     // Esquinas redondeadas, borde negro y sombra nativos de Windows 11 (antialiasing del sistema).
@@ -253,7 +259,7 @@ class Bubble : Form
                     await pr.WaitForExitAsync();
                     return new { stdout = await o, stderr = await e, code = pr.ExitCode, signal = (string)null, truncated = false };
                 }
-            case "window.place": Place(); return null;
+            case "window.place": return Place(a.Count > 0 ? a[0] : null);
             case "window.show": ShowBubble(); return null;
             case "window.hide": Hide(); return null;
             case "window.drag": ReleaseCapture(); SendMessage(Handle, 0xA1, 2, 0); return null;
